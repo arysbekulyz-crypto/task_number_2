@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вставь окончание — Игра</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d1b2a;
+  --card: #152638;
+  --card2: #1a3048;
+  --gold: #f0c040;
+  --gold2: #ffd97d;
+  --green: #2ecc71;
+  --red: #e74c3c;
+  --blue: #3498db;
+  --text: #e8f0fe;
+  --muted: #7a9abf;
+  --border: rgba(255,255,255,0.08);
+}
+
+body {
+  font-family: 'Mulish', sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+  padding: 24px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  background-image: radial-gradient(ellipse at 20% 20%, rgba(52,152,219,0.08) 0%, transparent 60%),
+                    radial-gradient(ellipse at 80% 80%, rgba(240,192,64,0.06) 0%, transparent 60%);
+}
+
+/* HEADER */
+.header {
+  text-align: center;
+  animation: fadeDown 0.6s ease both;
+}
+.badge {
+  display: inline-block;
+  background: rgba(240,192,64,0.15);
+  border: 1px solid rgba(240,192,64,0.3);
+  color: var(--gold);
+  font-family: 'Unbounded', sans-serif;
+  font-size: 11px;
+  padding: 5px 16px;
+  border-radius: 50px;
+  margin-bottom: 12px;
+  letter-spacing: 1px;
+}
+.header h1 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(20px, 4vw, 32px);
+  color: #fff;
+  margin-bottom: 6px;
+}
+.header h1 span { color: var(--gold); }
+.header p { color: var(--muted); font-size: 14px; }
+
+/* SCORE BAR */
+.scorebar {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 24px;
+  animation: fadeDown 0.6s 0.1s ease both;
+}
+.score-item { text-align: center; }
+.score-item .val {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--gold);
+}
+.score-item .lbl { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+
+.progress-wrap {
+  flex: 1;
+  margin: 0 20px;
+}
+.progress-track {
+  height: 8px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 50px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--gold));
+  border-radius: 50px;
+  transition: width 0.4s ease;
+  width: 0%;
+}
+.progress-label { font-size: 12px; color: var(--muted); text-align: center; margin-top: 6px; }
+
+/* HINT BOX */
+.hint-toggle {
+  width: 100%;
+  max-width: 720px;
+  animation: fadeDown 0.6s 0.15s ease both;
+}
+.hint-btn {
+  background: rgba(52,152,219,0.1);
+  border: 1px solid rgba(52,152,219,0.3);
+  color: #7ab8e8;
+  font-family: 'Mulish', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 20px;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+}
+.hint-btn:hover { background: rgba(52,152,219,0.2); }
+
+.hint-panel {
+  display: none;
+  margin-top: 10px;
+  background: var(--card);
+  border: 1px solid rgba(52,152,219,0.2);
+  border-radius: 14px;
+  padding: 16px 20px;
+}
+.hint-panel.open { display: block; animation: fadeUp 0.3s ease both; }
+.hint-title { font-family: 'Unbounded', sans-serif; font-size: 11px; color: #7ab8e8; margin-bottom: 12px; letter-spacing: 1px; }
+.hint-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hint-item {
+  background: rgba(255,255,255,0.04);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+}
+.hint-item strong { color: var(--gold); }
+
+/* CARDS */
+.cards-wrap {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  animation: fadeUp 0.5s ease both;
+}
+.card.correct { border-color: var(--green); box-shadow: 0 0 20px rgba(46,204,113,0.15); }
+.card.wrong   { border-color: var(--red);   box-shadow: 0 0 20px rgba(231,76,60,0.15);  }
+.card.revealed{ border-color: rgba(240,192,64,0.4); }
+
+.num {
+  width: 36px; height: 36px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 50%;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--muted);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.card.correct .num { background: rgba(46,204,113,0.2); color: var(--green); }
+.card.wrong   .num { background: rgba(231,76,60,0.2);  color: var(--red);   }
+
+.sentence {
+  flex: 1;
+  font-size: 16px;
+  color: var(--text);
+  line-height: 1.7;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.word { display: inline-block; }
+
+.input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+.stem {
+  font-size: 16px;
+  font-weight: 800;
+  color: #a8d4ff;
+}
+.ending-input {
+  width: 52px;
+  background: rgba(255,255,255,0.06);
+  border: none;
+  border-bottom: 2px solid rgba(255,255,255,0.3);
+  color: #fff;
+  font-family: 'Mulish', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  padding: 2px 4px;
+  outline: none;
+  text-align: center;
+  transition: border-color 0.2s;
+  border-radius: 0;
+}
+.ending-input:focus { border-bottom-color: var(--gold); }
+.ending-input.correct-inp { border-bottom-color: var(--green); color: var(--green); background: rgba(46,204,113,0.1); }
+.ending-input.wrong-inp   { border-bottom-color: var(--red);   color: var(--red);   background: rgba(231,76,60,0.08); }
+
+.spr-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted);
+  margin-left: 8px;
+}
+.spr-select {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Mulish', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 3px 8px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.spr-select:focus { border-color: var(--gold); }
+.spr-select.correct-inp { border-color: var(--green); color: var(--green); background: rgba(46,204,113,0.1); }
+.spr-select.wrong-inp   { border-color: var(--red);   color: var(--red);   background: rgba(231,76,60,0.08); }
+
+.feedback {
+  font-size: 13px;
+  margin-top: 6px;
+  font-weight: 700;
+  display: none;
+}
+.feedback.show { display: block; animation: fadeUp 0.3s ease both; }
+.feedback.ok  { color: var(--green); }
+.feedback.err { color: #ff9f9f; }
+
+.card-inner { flex: 1; }
+
+.check-btn {
+  background: rgba(240,192,64,0.12);
+  border: 1px solid rgba(240,192,64,0.3);
+  color: var(--gold);
+  font-family: 'Unbounded', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  letter-spacing: 0.5px;
+}
+.check-btn:hover { background: rgba(240,192,64,0.22); }
+.check-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* BOTTOM ACTIONS */
+.actions {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  animation: fadeUp 0.6s 0.3s ease both;
+}
+.btn-main {
+  flex: 1;
+  padding: 14px 24px;
+  border-radius: 50px;
+  border: none;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.5px;
+}
+.btn-check-all {
+  background: var(--gold);
+  color: #1a1200;
+  box-shadow: 0 4px 20px rgba(240,192,64,0.3);
+}
+.btn-check-all:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(240,192,64,0.4); }
+.btn-reset {
+  background: rgba(255,255,255,0.06);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.btn-reset:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+
+/* RESULT MODAL */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+}
+.modal-overlay.show { opacity: 1; pointer-events: all; }
+
+.modal {
+  background: var(--card2);
+  border: 1px solid rgba(240,192,64,0.3);
+  border-radius: 24px;
+  padding: 40px 36px;
+  max-width: 420px;
+  width: 90%;
+  text-align: center;
+  transform: scale(0.85);
+  transition: transform 0.3s;
+}
+.modal-overlay.show .modal { transform: scale(1); }
+
+.modal-icon { font-size: 64px; margin-bottom: 16px; }
+.modal-title {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 22px;
+  color: #fff;
+  margin-bottom: 8px;
+}
+.modal-score {
+  font-size: 48px;
+  font-family: 'Unbounded', sans-serif;
+  font-weight: 900;
+  color: var(--gold);
+  margin: 16px 0;
+}
+.modal-msg { font-size: 15px; color: var(--muted); margin-bottom: 24px; line-height: 1.6; }
+.btn-retry {
+  background: var(--gold);
+  color: #1a1200;
+  border: none;
+  border-radius: 50px;
+  padding: 12px 32px;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-retry:hover { transform: translateY(-2px); }
+
+/* ANIMATIONS */
+@keyframes fadeDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:translateY(0); } }
+@keyframes fadeUp   { from { opacity:0; transform:translateY(16px);  } to { opacity:1; transform:translateY(0); } }
+
+@media (max-width: 560px) {
+  .hint-grid { grid-template-columns: 1fr; }
+  .card { flex-wrap: wrap; }
+  .scorebar { flex-wrap: wrap; gap: 12px; }
+  .progress-wrap { width: 100%; margin: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="badge">🎮 Орфографическая игра • Урок №61</div>
+  <h1>Вставь <span>окончание</span> глагола</h1>
+  <p>Тема «Хобби» • Личные окончания I и II спряжения</p>
+</div>
+
+<!-- SCORE BAR -->
+<div class="scorebar">
+  <div class="score-item">
+    <div class="val" id="scoreVal">0</div>
+    <div class="lbl">Очки</div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">0 из 9 проверено</div>
+  </div>
+  <div class="score-item">
+    <div class="val" id="correctVal">0</div>
+    <div class="lbl">Верно</div>
+  </div>
+</div>
+
+<!-- HINT -->
+<div class="hint-toggle">
+  <button class="hint-btn" onclick="toggleHint()">📌 Показать подсказку — правило спряжений</button>
+  <div class="hint-panel" id="hintPanel">
+    <div class="hint-title">ТРИГГЕР: ДВА ДОМИКА СПРЯЖЕНИЙ</div>
+    <div class="hint-grid">
+      <div class="hint-item">
+        🏠 <strong>I спряжение</strong><br>
+        Окончания: <strong>-е-</strong> / -ут, -ют<br>
+        Инфинитив: НЕ на -ить<br>
+        <em>читать, петь, рисовать…</em>
+      </div>
+      <div class="hint-item">
+        🏡 <strong>II спряжение</strong><br>
+        Окончания: <strong>-и-</strong> / -ат, -ят<br>
+        Инфинитив: на -ить<br>
+        <em>любить, готовить, учить…</em>
+      </div>
+      <div class="hint-item">
+        ✏️ <strong>Алгоритм:</strong><br>
+        1. Поставь в инфинитив<br>
+        2. Оканчивается на -ить? → II<br>
+        3. Иначе → I
+      </div>
+      <div class="hint-item">
+        ⚠️ <strong>Исключения II спр.:</strong><br>
+        гнать, держать, дышать, слышать,<br>
+        видеть, ненавидеть, обидеть,<br>
+        зависеть, терпеть, вертеть, смотреть
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CARDS -->
+<div class="cards-wrap" id="cardsWrap"></div>
+
+<!-- ACTIONS -->
+<div class="actions">
+  <button class="btn-main btn-check-all" onclick="checkAll()">✅ Проверить все ответы</button>
+  <button class="btn-main btn-reset" onclick="resetAll()">🔄 Начать заново</button>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-icon" id="modalIcon">🎉</div>
+    <div class="modal-title" id="modalTitle">Отличная работа!</div>
+    <div class="modal-score" id="modalScore">9/9</div>
+    <div class="modal-msg" id="modalMsg">Все окончания верны!</div>
+    <button class="btn-retry" onclick="resetAll()">🔄 Попробовать ещё раз</button>
+  </div>
+</div>
+
+<script>
+const sentences = [
+  {
+    before: "Айжан",
+    stem: "рису",
+    answers: ["ет"],
+    sprAnswer: "I",
+    after: "пейзажи каждое утро.",
+    hint: "рисовать → не на -ить"
+  },
+  {
+    before: "Ержан и Дамир",
+    stem: "игра",
+    answers: ["ют"],
+    sprAnswer: "I",
+    after: "в футбол по вечерам.",
+    hint: "играть → не на -ить"
+  },
+  {
+    before: "Я",
+    stem: "люб",
+    answers: ["лю"],
+    sprAnswer: "II",
+    after: "слушать музыку.",
+    hint: "любить → на -ить → II спр."
+  },
+  {
+    before: "Ты",
+    stem: "чита",
+    answers: ["ешь"],
+    sprAnswer: "I",
+    after: "книги о путешествиях?",
+    hint: "читать → не на -ить"
+  },
+  {
+    before: "Моя сестра хорошо",
+    stem: "пла",
+    answers: ["вает"],
+    stem2: "танцу",
+    answers2: ["ет"],
+    sprAnswer: "I",
+    after: ".",
+    hint: "плавать, танцевать → I спр."
+  },
+  {
+    before: "Мы",
+    stem: "готов",
+    answers: ["им"],
+    sprAnswer: "II",
+    after: "наурыз-коже вместе с мамой.",
+    hint: "готовить → на -ить → II спр."
+  },
+  {
+    before: "Они",
+    stem: "пою",
+    answers: ["т"],
+    sprAnswer: "I",
+    after: "в школьном хоре.",
+    hint: "петь → не на -ить"
+  },
+  {
+    before: "Он",
+    stem: "занима",
+    answers: ["ется"],
+    sprAnswer: "I",
+    after: "фотографией уже три года.",
+    hint: "заниматься → I спр."
+  },
+];
+
+let score = 0;
+let correctCount = 0;
+let checked = 0;
+
+function buildCards() {
+  const wrap = document.getElementById('cardsWrap');
+  wrap.innerHTML = '';
+
+  sentences.forEach((s, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animationDelay = `${0.05 * i}s`;
+    card.dataset.idx = i;
+
+    // Sentence
+    const inner = document.createElement('div');
+    inner.className = 'card-inner';
+
+    const sent = document.createElement('div');
+    sent.className = 'sentence';
+
+    sent.innerHTML = `<span class="word">${s.before}</span> `;
+
+    // First verb input
+    const iw1 = document.createElement('span');
+    iw1.className = 'input-wrap';
+    iw1.innerHTML = `<span class="stem">${s.stem}</span>`;
+    const inp1 = document.createElement('input');
+    inp1.className = 'ending-input';
+    inp1.type = 'text';
+    inp1.placeholder = '__';
+    inp1.dataset.correct = s.answers[0];
+    inp1.dataset.card = i;
+    inp1.addEventListener('keydown', e => { if(e.key==='Enter') checkCard(i); });
+    iw1.appendChild(inp1);
+    sent.appendChild(iw1);
+
+    // Second verb (if exists)
+    if (s.stem2) {
+      sent.innerHTML += ' <span class="word">и</span> ';
+      const iw2 = document.createElement('span');
+      iw2.className = 'input-wrap';
+      iw2.innerHTML = `<span class="stem">${s.stem2}</span>`;
+      const inp2 = document.createElement('input');
+      inp2.className = 'ending-input';
+      inp2.type = 'text';
+      inp2.placeholder = '__';
+      inp2.dataset.correct = s.answers2[0];
+      inp2.dataset.card = i;
+      inp2.dataset.second = '1';
+      inp2.addEventListener('keydown', e => { if(e.key==='Enter') checkCard(i); });
+      iw2.appendChild(inp2);
+      sent.appendChild(iw2);
+    }
+
+    sent.innerHTML += ` <span class="word">${s.after}</span>`;
+
+    // Conjugation select
+    const sprWrap = document.createElement('span');
+    sprWrap.className = 'spr-wrap';
+    sprWrap.innerHTML = '( ';
+    const sel = document.createElement('select');
+    sel.className = 'spr-select';
+    sel.dataset.correct = s.sprAnswer;
+    sel.dataset.card = i;
+    sel.innerHTML = `<option value="">?</option><option value="I">I</option><option value="II">II</option>`;
+    sprWrap.appendChild(sel);
+    sprWrap.innerHTML += ' <span style="font-size:13px;color:var(--muted)">спр.</span> )';
+    sprWrap.appendChild(sel);
+    sent.appendChild(sprWrap);
+
+    inner.appendChild(sent);
+
+    // Feedback
+    const fb = document.createElement('div');
+    fb.className = 'feedback';
+    fb.id = `fb-${i}`;
+    inner.appendChild(fb);
+
+    card.appendChild(document.createElement('div')).className; // num placeholder
+    card.innerHTML = `<div class="num">${i+1}</div>`;
+    card.appendChild(inner);
+
+    // Check button
+    const btn = document.createElement('button');
+    btn.className = 'check-btn';
+    btn.textContent = 'Проверить';
+    btn.onclick = () => checkCard(i);
+    card.appendChild(btn);
+
+    wrap.appendChild(card);
+  });
+
+  // Re-add inputs (innerHTML clears event listeners, rebuild properly)
+  wrap.innerHTML = '';
+  sentences.forEach((s, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animationDelay = `${0.05 * i}s`;
+    card.id = `card-${i}`;
+
+    const numDiv = document.createElement('div');
+    numDiv.className = 'num';
+    numDiv.textContent = i + 1;
+    card.appendChild(numDiv);
+
+    const inner = document.createElement('div');
+    inner.className = 'card-inner';
+
+    const sent = document.createElement('div');
+    sent.className = 'sentence';
+
+    // before
+    const sp0 = document.createElement('span');
+    sp0.className = 'word';
+    sp0.textContent = s.before;
+    sent.appendChild(sp0);
+    sent.appendChild(document.createTextNode(' '));
+
+    // input 1
+    const iw1 = document.createElement('span');
+    iw1.className = 'input-wrap';
+    const stemSp1 = document.createElement('span');
+    stemSp1.className = 'stem';
+    stemSp1.textContent = s.stem;
+    iw1.appendChild(stemSp1);
+    const inp1 = document.createElement('input');
+    inp1.className = 'ending-input';
+    inp1.id = `inp-${i}-0`;
+    inp1.type = 'text';
+    inp1.placeholder = '__';
+    inp1.autocomplete = 'off';
+    inp1.addEventListener('keydown', e => { if(e.key==='Enter') checkCard(i); });
+    iw1.appendChild(inp1);
+    sent.appendChild(iw1);
+
+    if (s.stem2) {
+      sent.appendChild(document.createTextNode(' '));
+      const andSp = document.createElement('span');
+      andSp.className = 'word';
+      andSp.textContent = 'и';
+      sent.appendChild(andSp);
+      sent.appendChild(document.createTextNode(' '));
+
+      const iw2 = document.createElement('span');
+      iw2.className = 'input-wrap';
+      const stemSp2 = document.createElement('span');
+      stemSp2.className = 'stem';
+      stemSp2.textContent = s.stem2;
+      iw2.appendChild(stemSp2);
+      const inp2 = document.createElement('input');
+      inp2.className = 'ending-input';
+      inp2.id = `inp-${i}-1`;
+      inp2.type = 'text';
+      inp2.placeholder = '__';
+      inp2.autocomplete = 'off';
+      inp2.addEventListener('keydown', e => { if(e.key==='Enter') checkCard(i); });
+      iw2.appendChild(inp2);
+      sent.appendChild(iw2);
+    }
+
+    sent.appendChild(document.createTextNode(' '));
+    const afterSp = document.createElement('span');
+    afterSp.className = 'word';
+    afterSp.textContent = s.after;
+    sent.appendChild(afterSp);
+
+    // spryazhenie
+    sent.appendChild(document.createTextNode(' '));
+    const sprWrap = document.createElement('span');
+    sprWrap.className = 'spr-wrap';
+    sprWrap.appendChild(document.createTextNode('( '));
+    const sel = document.createElement('select');
+    sel.className = 'spr-select';
+    sel.id = `sel-${i}`;
+    ['?','I','II'].forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v === '?' ? '' : v;
+      opt.textContent = v === '?' ? '?' : `${v} спр.`;
+      sel.appendChild(opt);
+    });
+    sprWrap.appendChild(sel);
+    sprWrap.appendChild(document.createTextNode(' )'));
+    sent.appendChild(sprWrap);
+
+    inner.appendChild(sent);
+
+    // hint text
+    const hintTxt = document.createElement('div');
+    hintTxt.style.cssText = 'font-size:12px;color:var(--muted);margin-top:6px;font-style:italic;';
+    hintTxt.textContent = `💡 ${s.hint}`;
+    hintTxt.id = `hint-${i}`;
+    hintTxt.style.display = 'none';
+    inner.appendChild(hintTxt);
+
+    const fb = document.createElement('div');
+    fb.className = 'feedback';
+    fb.id = `fb-${i}`;
+    inner.appendChild(fb);
+
+    card.appendChild(inner);
+
+    const btn = document.createElement('button');
+    btn.className = 'check-btn';
+    btn.id = `btn-${i}`;
+    btn.textContent = 'Проверить';
+    btn.onclick = () => checkCard(i);
+    card.appendChild(btn);
+
+    wrap.appendChild(card);
+  });
+}
+
+function normalize(str) {
+  return str.trim().toLowerCase();
+}
+
+function checkCard(i) {
+  const s = sentences[i];
+  const card = document.getElementById(`card-${i}`);
+  const fb = document.getElementById(`fb-${i}`);
+  const btn = document.getElementById(`btn-${i}`);
+  const hintEl = document.getElementById(`hint-${i}`);
+
+  const inp1 = document.getElementById(`inp-${i}-0`);
+  const inp2 = document.getElementById(`inp-${i}-1`);
+  const sel  = document.getElementById(`sel-${i}`);
+
+  if (btn.disabled) return;
+
+  let allCorrect = true;
+  let msgs = [];
+
+  // Check inp1
+  const v1 = normalize(inp1.value);
+  const c1 = normalize(s.answers[0]);
+  if (v1 === c1) {
+    inp1.classList.add('correct-inp');
+  } else {
+    inp1.classList.add('wrong-inp');
+    allCorrect = false;
+    msgs.push(`${s.stem}__ → должно быть «${s.answers[0]}»`);
+  }
+
+  // Check inp2
+  if (inp2) {
+    const v2 = normalize(inp2.value);
+    const c2 = normalize(s.answers2[0]);
+    if (v2 === c2) {
+      inp2.classList.add('correct-inp');
+    } else {
+      inp2.classList.add('wrong-inp');
+      allCorrect = false;
+      msgs.push(`${s.stem2}__ → должно быть «${s.answers2[0]}»`);
+    }
+  }
+
+  // Check spryazhenie
+  const sv = sel.value;
+  if (sv === s.sprAnswer) {
+    sel.classList.add('correct-inp');
+  } else {
+    sel.classList.add('wrong-inp');
+    allCorrect = false;
+    msgs.push(`Спряжение: ${s.sprAnswer}`);
+  }
+
+  inp1.disabled = true;
+  if (inp2) inp2.disabled = true;
+  sel.disabled = true;
+  btn.disabled = true;
+
+  checked++;
+  updateProgress();
+
+  if (allCorrect) {
+    card.classList.add('correct');
+    fb.className = 'feedback show ok';
+    fb.textContent = '✅ Верно! Отлично!';
+    correctCount++;
+    score += 10;
+  } else {
+    card.classList.add('wrong');
+    fb.className = 'feedback show err';
+    fb.textContent = '❌ Ошибка: ' + msgs.join(' | ');
+    hintEl.style.display = 'block';
+  }
+
+  document.getElementById('scoreVal').textContent = score;
+  document.getElementById('correctVal').textContent = correctCount;
+
+  if (checked === sentences.length) {
+    setTimeout(showResult, 600);
+  }
+}
+
+function checkAll() {
+  sentences.forEach((_, i) => {
+    const btn = document.getElementById(`btn-${i}`);
+    if (!btn.disabled) checkCard(i);
+  });
+}
+
+function updateProgress() {
+  const pct = (checked / sentences.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${checked} из ${sentences.length} проверено`;
+}
+
+function showResult() {
+  const modal = document.getElementById('modal');
+  const total = sentences.length;
+  const pct = Math.round((correctCount / total) * 100);
+
+  document.getElementById('modalScore').textContent = `${correctCount}/${total}`;
+
+  let icon, title, msg;
+  if (pct === 100) {
+    icon = '🏆'; title = 'Блестяще!';
+    msg = 'Все окончания верны! Ты отлично знаешь спряжения глаголов!';
+  } else if (pct >= 75) {
+    icon = '🌟'; title = 'Молодец!';
+    msg = 'Хороший результат! Повтори правило для глаголов, где были ошибки.';
+  } else if (pct >= 50) {
+    icon = '📚'; title = 'Неплохо!';
+    msg = 'Обрати внимание на определение спряжения по инфинитиву.';
+  } else {
+    icon = '💪'; title = 'Тренируйся!';
+    msg = 'Используй подсказку «два домика» и попробуй ещё раз!';
+  }
+
+  document.getElementById('modalIcon').textContent = icon;
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalMsg').textContent = msg;
+  modal.classList.add('show');
+}
+
+function resetAll() {
+  score = 0; correctCount = 0; checked = 0;
+  document.getElementById('scoreVal').textContent = '0';
+  document.getElementById('correctVal').textContent = '0';
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('progressLabel').textContent = `0 из ${sentences.length} проверено`;
+  document.getElementById('modal').classList.remove('show');
+  buildCards();
+}
+
+function toggleHint() {
+  const p = document.getElementById('hintPanel');
+  p.classList.toggle('open');
+}
+
+buildCards();
+</script>
+</body>
+</html>
